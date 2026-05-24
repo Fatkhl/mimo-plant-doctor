@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🌱 MiMo Plant Doctor</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', system-ui, sans-serif; background: linear-gradient(135deg, #11998e, #38ef7d); min-height: 100vh; color: #333; }
+        .container { max-width: 900px; margin: 0 auto; padding: 20px; }
+        .header { text-align: center; padding: 40px 20px; color: white; }
+        .header h1 { font-size: 2.5em; text-shadow: 2px 2px 4px rgba(0,0,0,0.3); }
+        .header p { font-size: 1.1em; opacity: 0.9; }
+        .card { background: white; border-radius: 16px; padding: 30px; margin-bottom: 20px; box-shadow: 0 10px 40px rgba(0,0,0,0.1); }
+        .form-group { margin-bottom: 18px; }
+        .form-group label { display: block; font-weight: 600; margin-bottom: 6px; color: #11998e; }
+        .form-group input, .form-group select, .form-group textarea { width: 100%; padding: 12px 16px; border: 2px solid #e0e0e0; border-radius: 10px; font-size: 1em; }
+        .form-group input:focus, .form-group textarea:focus { outline: none; border-color: #11998e; }
+        .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+        .btn { background: linear-gradient(135deg, #11998e, #38ef7d); color: white; border: none; padding: 14px 32px; border-radius: 10px; font-size: 1.1em; font-weight: 700; cursor: pointer; width: 100%; }
+        .btn:hover { transform: translateY(-2px); box-shadow: 0 5px 20px rgba(17,153,142,0.3); }
+        .severity-badge { display: inline-block; padding: 6px 16px; border-radius: 20px; font-weight: 700; }
+        .sev-low { background: #e8f5e9; color: #2e7d32; }
+        .sev-medium { background: #fff3e0; color: #ef6c00; }
+        .sev-high { background: #ffebee; color: #c62828; }
+        .sev-critical { background: #c62828; color: white; }
+        .diagnosis-item { background: #f1f8e9; padding: 16px; border-radius: 10px; border-left: 4px solid #11998e; margin-bottom: 12px; }
+        .treatment-section { margin-top: 16px; }
+        .treatment-section h4 { color: #11998e; margin-bottom: 8px; }
+        .tip-item { padding: 8px 0; border-bottom: 1px solid #f0f0f0; }
+        .watering-box { background: #e3f2fd; padding: 16px; border-radius: 10px; margin-top: 12px; }
+        .loading { text-align: center; padding: 40px; }
+        .spinner { border: 4px solid #e0e0e0; border-top: 4px solid #11998e; border-radius: 50%; width: 50px; height: 50px; animation: spin 1s linear infinite; margin: 0 auto 16px; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .footer { text-align: center; color: rgba(255,255,255,0.6); padding: 30px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🌱 MiMo Plant Doctor</h1>
+            <p>AI-Powered Plant Disease Diagnosis & Treatment</p>
+        </div>
+
+        <div class="card">
+            <h2 style="margin-bottom:16px;color:#11998e;">🌿 Describe Your Plant's Symptoms</h2>
+            <div class="form-group">
+                <label>Plant Name (optional)</label>
+                <input type="text" id="plant" placeholder="e.g., tomato, rose, monstera">
+            </div>
+            <div class="form-group">
+                <label>Symptoms (comma-separated)</label>
+                <textarea id="symptoms" rows="3" placeholder="e.g., yellow leaves, brown spots, wilting">yellow leaves, brown spots</textarea>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Environment</label>
+                    <select id="environment">
+                        <option value="outdoor">Outdoor</option>
+                        <option value="indoor">Indoor</option>
+                        <option value="greenhouse">Greenhouse</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Sunlight</label>
+                    <select id="sunlight">
+                        <option value="full sun">Full Sun</option>
+                        <option value="partial shade">Partial Shade</option>
+                        <option value="full shade">Full Shade</option>
+                    </select>
+                </div>
+            </div>
+            <button class="btn" onclick="diagnose()">🔍 Diagnose Plant</button>
+        </div>
+
+        <div id="loadingCard" class="card loading" style="display:none;">
+            <div class="spinner"></div>
+            <p style="color:#11998e;">Analyzing plant symptoms...</p>
+        </div>
+
+        <div id="resultCard" style="display:none;"></div>
+        <div class="footer">Powered by MiMo V2.5 • Xiaomi MiMo 100T Developer Challenge</div>
+    </div>
+
+    <script>
+    async function diagnose() {
+        const btn = event.target; btn.disabled = true; btn.textContent = '⏳ Diagnosing...';
+        document.getElementById('loadingCard').style.display = 'block';
+        document.getElementById('resultCard').style.display = 'none';
+        const symptoms = document.getElementById('symptoms').value.split(',').map(s=>s.trim()).filter(s=>s);
+        try {
+            const resp = await fetch('/api/diagnose', {
+                method: 'POST', headers: {'Content-Type':'application/json'},
+                body: JSON.stringify({ plant: document.getElementById('plant').value, symptoms, environment: document.getElementById('environment').value, sunlight: document.getElementById('sunlight').value })
+            });
+            const data = await resp.json();
+            document.getElementById('loadingCard').style.display = 'none';
+            renderResults(data);
+            document.getElementById('resultCard').style.display = 'block';
+        } catch(e) { document.getElementById('loadingCard').style.display = 'none'; alert('Error: '+e.message); }
+        btn.disabled = false; btn.textContent = '🔍 Diagnose Plant';
+    }
+
+    function renderResults(data) {
+        const div = document.getElementById('resultCard');
+        let html = '';
+        const sev = data.severity || 'medium';
+        html += `<div class="card"><span class="severity-badge sev-${sev}">⚠️ Severity: ${sev.toUpperCase()}</span>`;
+        (data.diagnosis||[]).forEach(d => {
+            html += `<div class="diagnosis-item"><h3>🔍 ${d.condition}</h3><p>Confidence: ${d.confidence} | Cause: ${d.cause}</p></div>`;
+        });
+        const t = data.treatment || {};
+        html += `<div class="treatment-section"><h4>🩹 Immediate Actions</h4>${(t.immediate_actions||[]).map(a=>'<div class="tip-item">✅ '+a+'</div>').join('')}</div>`;
+        html += `<div class="treatment-section"><h4>🌿 Organic Remedies</h4>${(t.organic_remedies||[]).map(r=>'<div class="tip-item">🍃 '+r+'</div>').join('')}</div>`;
+        if (t.chemical_treatments && t.chemical_treatments.length) html += `<div class="treatment-section"><h4>🧪 Chemical Treatments</h4>${t.chemical_treatments.map(c=>'<div class="tip-item">⚗️ '+c+'</div>').join('')}</div>`;
+        html += `<p style="margin-top:12px;color:#666;">⏱️ Recovery: ${t.recovery_timeline || 'Varies'}</p></div>`;
+        html += `<div class="card"><h3 style="color:#11998e;">🛡️ Prevention Tips</h3>${(data.prevention||[]).map(p=>'<div class="tip-item">💡 '+p+'</div>').join('')}</div>`;
+        if (data.watering_schedule) html += `<div class="card watering-box"><h3>💧 Watering Schedule</h3><p>${data.watering_schedule}</p></div>`;
+        div.innerHTML = html;
+    }
+    </script>
+</body>
+</html>
